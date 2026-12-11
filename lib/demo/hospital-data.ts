@@ -93,7 +93,7 @@ function note(pid: string, n: number, at: string, type: CareNote["type"], author
   return { id: `${pid}-N${n}`, at, type, author, text, familyShareable };
 }
 
-export const PATIENTS: Patient[] = [
+const BASE_PATIENTS: Patient[] = [
   {
     id: "SYN-P-0001",
     name: "한서진",
@@ -796,6 +796,46 @@ export const PATIENTS: Patient[] = [
     }
   }
 ];
+
+/**
+ * DEMO skin / Braden / weight records (synthetic). Kept apart from the patient literals so the skin-check priority feature
+ * can be read in one place. SYN-P-0009 has a recorded stage-1 finding; SYN-P-0006 has no skin check on record this week.
+ */
+const SKIN_DEMO: Record<string, Pick<Patient, "skinChecks" | "braden" | "weights">> = {
+  "SYN-P-0001": {
+    skinChecks: [{ id: "SYN-P-0001-SK1", at: "2026-10-30T09:10", site: null, stage: 0, recordedBy: "김수아" }],
+    braden: { tool: "Braden Scale", score: 17, assessedAt: "2026-10-30" },
+    weights: [{ date: "2026-10-02", kg: 52.4 }, { date: "2026-11-01", kg: 52.0 }]
+  },
+  "SYN-P-0002": {
+    skinChecks: [{ id: "SYN-P-0002-SK1", at: "2026-10-29T09:20", site: null, stage: 0, recordedBy: "최민재" }],
+    braden: { tool: "Braden Scale", score: 16, assessedAt: "2026-10-28" },
+    weights: [{ date: "2026-10-01", kg: 61.0 }, { date: "2026-11-01", kg: 59.2 }]
+  },
+  "SYN-P-0006": {
+    skinChecks: [{ id: "SYN-P-0006-SK1", at: "2026-10-19T09:00", site: null, stage: 0, recordedBy: "최민재" }],
+    braden: { tool: "Braden Scale", score: 13, assessedAt: "2026-10-18" }
+  },
+  "SYN-P-0007": {
+    skinChecks: [{ id: "SYN-P-0007-SK1", at: "2026-11-01T09:30", site: null, stage: 0, recordedBy: "이하린" }],
+    braden: { tool: "Braden Scale", score: 16, assessedAt: "2026-10-10" },
+    weights: [{ date: "2026-10-03", kg: 48.6 }, { date: "2026-11-03", kg: 47.9 }]
+  },
+  "SYN-P-0009": {
+    skinChecks: [
+      { id: "SYN-P-0009-SK1", at: "2026-10-22T09:00", site: null, stage: 0, recordedBy: "이하린" },
+      { id: "SYN-P-0009-SK2", at: "2026-10-31T09:10", site: "천골부", stage: 1, recordedBy: "이하린" }
+    ],
+    braden: { tool: "Braden Scale", score: 11, assessedAt: "2026-10-05" },
+    weights: [{ date: "2026-10-05", kg: 44.8 }, { date: "2026-11-02", kg: 43.1 }]
+  },
+  "SYN-P-0010": {
+    skinChecks: [{ id: "SYN-P-0010-SK1", at: "2026-11-02T09:00", site: null, stage: 0, recordedBy: "김수아" }],
+    braden: { tool: "Braden Scale", score: 20, assessedAt: "2026-10-15" }
+  }
+};
+
+export const PATIENTS: Patient[] = BASE_PATIENTS.map((p) => ({ ...p, ...(SKIN_DEMO[p.id] ?? {}) }));
 
 export const MUNICIPALITIES = [
   { code: "DEMO-MUNI-11001", name: "DEMO시 늘봄구", organization: "늘봄구 통합돌봄 전담팀 (DEMO)" },

@@ -4,6 +4,11 @@ import { WARDS } from "@/lib/demo/hospital-data";
 import type { AdmissionStatus } from "@/lib/hospital/types";
 import { Badge, Panel } from "@/components/ui/primitives";
 import { useHospital } from "./HospitalContext";
+import { useMemo } from "react";
+import { CARE_PLAN } from "@/lib/demo/care-data";
+import { demoClock } from "@/lib/demo/clock";
+import { formatDateTime } from "@/lib/hospital/derive";
+import { SKIN_PRIORITY_VERSION, SKIN_RULES, skinPriorityBoard } from "@/lib/hospital/skin-priority";
 
 const BED_CLASS: Record<AdmissionStatus, string> = { 재원: "s-admitted", "퇴원 예정": "s-discharge", "외출·외박": "s-leave" };
 
@@ -17,8 +22,65 @@ export function WardView() {
     dispatch({ type: "setView", view: "summary" });
   };
 
+  const { now } = demoClock(state.demoShiftMin);
+  const skin = useMemo(() => {
+    const byId = new Map(patients.map((p) => [p.id, p]));
+    const rows = skinPriorityBoard(patients, { events: state.careEvents, plan: CARE_PLAN, now }).map((r) => ({ r, p: byId.get(r.patientId)! }));
+    return {
+      listed: rows.filter((x) => x.r.flagged).sort((a, b) => a.p.ward.localeCompare(b.p.ward) || a.r.wardRank! - b.r.wardRank!),
+      scoredCount: rows.filter((x) => x.r.status === "scored").length,
+      excluded: rows.filter((x) => x.r.status === "not_applicable")
+    };
+  }, [patients, state.careEvents, now]);
+
   return (
     <>
+      <Panel title="피부·체위 확인 순서" id="skin-priority" actions={<Badge tone="demo">규칙 {SKIN_PRIORITY_VERSION} · 가중치 임상 검토 전</Badge>} flush>
+        <p className="muted small" data-testid="skin-priority-note" style={{ margin: "8px 12px" }}>
+          기록된 사실만으로 정한 <strong>확인 순서</strong>입니다. 질병 판단이나 발생 가능성 수치가 아니며, &lsquo;기록 공백&rsquo;은 케어를 하지 않았다는 뜻이 아닙니다.
+          이동에 도움이 필요한 재원 환자 {skin.scoredCount}명 대상 · 병동별 상위 {SKIN_RULES.wardTopN}명까지 표시.
+        </p>
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>병동</th>
+                <th className="num">순서</th>
+                <th>환자</th>
+                <th className="num">점수</th>
+                <th>확인 근거 (기록 사실)</th>
+                <th>데이터 부족</th>
+                <th>마지막 피부 확인</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skin.listed.length === 0 && (
+                <tr><td colSpan={7} className="muted">표시할 항목이 없습니다.</td></tr>
+              )}
+              {skin.listed.map(({ r, p }) => (
+                <tr key={p.id} data-testid={`skin-row-${p.id}`}>
+                  <td>{p.ward}</td>
+                  <td className="num">{r.wardRank}</td>
+                  <td>
+                    <button type="button" className="btn btn-sm" onClick={() => open(p.id)} aria-label={`${p.name} 환자 요약 열기`}>{p.name}</button>{" "}
+                    <span className="muted small">{p.room}-{p.bed}</span>
+                  </td>
+                  <td className="num">{r.score}</td>
+                  <td>{r.reasons.map((x) => <div key={x.key}>{x.text} <span className="muted small">+{x.points}</span></div>)}</td>
+                  <td className="muted small">{r.insufficient.length ? r.insufficient.join(", ") : "—"}</td>
+                  <td>{r.lastSkinCheckAt ? formatDateTime(r.lastSkinCheckAt) : "기록 없음"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {skin.excluded.length > 0 && (
+          <p className="muted small" style={{ margin: "8px 12px" }}>
+            대상 아님: {skin.excluded.map(({ r, p }) => `${p.name} (${r.note})`).join(" · ")}
+          </p>
+        )}
+      </Panel>
+
       <Panel title="병동 재원 현황 (Census)" id="census" actions={<Badge tone="demo">합성 데이터 · 2026-11-03 기준</Badge>} flush>
         <div className="tbl-wrap">
           <table className="tbl">
