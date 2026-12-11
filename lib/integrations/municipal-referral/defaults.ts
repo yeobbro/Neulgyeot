@@ -3,7 +3,7 @@ import type { Patient } from "../../hospital/types";
 import { MUNICIPALITIES } from "../../demo/hospital-data";
 import { CONSENT_FORM_VERSION, type ConsentRecord, type FallRiskBand, type SocialWorkAssessment } from "./types";
 
-const BAND_TO_RISK: Record<ReturnType<typeof morseBand>, FallRiskBand> = {
+export const BAND_TO_RISK: Record<ReturnType<typeof morseBand>, FallRiskBand> = {
   "기록 없음": "notRecorded",
   "낮음 구간": "low",
   "중간 구간": "moderate",

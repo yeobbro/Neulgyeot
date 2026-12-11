@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { DEMO_FACILITY, MUNICIPALITIES } from "@/lib/demo/hospital-data";
-import { demoNow } from "@/lib/demo/clock";
+import { demoClock, demoNow } from "@/lib/demo/clock";
 import { daysBetween } from "@/lib/hospital/derive";
 import type { DischargePlan } from "@/lib/hospital/types";
 import { createMockMunicipalAdapter, DEMO_DISCLAIMER, MockAdapterError } from "@/lib/integrations/municipal-referral/mock-adapter";
@@ -42,7 +42,7 @@ function syncedCoordination(base: DischargePlan["coordinationStatus"], latest: T
 
 export function DischargeWorkspace() {
   const { patient, patients, state, dispatch } = useHospital();
-  const [step, setStep] = useState<number>(1);
+  const [step, setStep] = useState<number>(() => (state.quickDraft?.kind === "discharge_note" ? 2 : 1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; issues: ValidationIssue[] } | null>(null);
 
@@ -149,7 +149,7 @@ export function DischargeWorkspace() {
                 ["환자", `${patient.name} (${patient.id})`],
                 ["생년월일", patient.birthDate],
                 ["병동/침상", `${patient.ward} ${patient.room}-${patient.bed}`],
-                ["퇴원 예정일", patient.discharge.plannedDate ? `${patient.discharge.plannedDate} (D-${daysBetween(DEMO_FACILITY.today, patient.discharge.plannedDate)})` : "미정"],
+                ["퇴원 예정일", patient.discharge.plannedDate ? `${patient.discharge.plannedDate} (D-${daysBetween(demoClock(state.demoShiftMin).today, patient.discharge.plannedDate)})` : "미정"],
                 ["예상 거주지", patient.discharge.destination],
                 ["담당 사회복지사", patient.discharge.socialWorker],
                 ["연계 조정 상태", <Badge key="c" tone={coordination === "완료" ? "green" : coordination === "계획 전" ? "outline" : "blue"}>{coordination}</Badge>],
@@ -213,7 +213,9 @@ export function DischargeWorkspace() {
             maxChars={NOTE_MAX}
             disabled={locked}
             applyLabel="사회복지사 소견란에 적용"
-            onApply={(text) => dispatch({ type: "updateAssessment", patient, patch: { socialWorkerNote: text } })}
+            onApply={(text) => dispatch({ type: "updateAssessment", patient, patch: { socialWorkerNote: text, noteOrigin: "ai_draft" } })}
+            autoRunNonce={state.quickDraft?.kind === "discharge_note" ? state.quickDraft.nonce : undefined}
+            onAutoRun={() => dispatch({ type: "clearQuickDraft" })}
           />
         </>
       )}

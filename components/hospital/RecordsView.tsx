@@ -8,11 +8,12 @@ import { useHospital } from "./HospitalContext";
 import { PatientBanner } from "./PatientBanner";
 import { LocalDraftPanel } from "@/components/ai/LocalDraftPanel";
 import { handoverFacts } from "@/lib/local-llm/facts";
+import { WriterTag } from "@/components/ui/WriterTag";
 
 const TYPES: NoteType[] = ["간호", "요양", "재활", "사회복지", "의사"];
 
 export function RecordsView() {
-  const { patient: p } = useHospital();
+  const { patient: p, state, dispatch } = useHospital();
   const [type, setType] = useState<NoteType | "all">("all");
   const notes = [...p.notes].sort((a, b) => b.at.localeCompare(a.at)).filter((n) => type === "all" || n.type === type);
 
@@ -20,7 +21,31 @@ export function RecordsView() {
     <>
       <PatientBanner />
       <Panel title="교대 인수인계 요약" id="handover">
-        <LocalDraftPanel kind="handover" patientId={p.id} facts={handoverFacts(p)} />
+        <p className="hint" style={{ margin: "0 0 6px" }}>
+          요약 초안은 기록된 사실만 정리합니다. 판단과 다음 근무자에게 부탁할 일은 아래 칸에 담당자가 직접 씁니다.
+        </p>
+        <LocalDraftPanel
+          kind="handover"
+          patientId={p.id}
+          facts={handoverFacts(p)}
+          autoRunNonce={state.quickDraft?.kind === "handover" ? state.quickDraft.nonce : undefined}
+          onAutoRun={() => dispatch({ type: "clearQuickDraft" })}
+        />
+        <div className="field" style={{ marginTop: 10 }}>
+          <span className="field-head">
+            <label htmlFor="handover-staff">담당자 판단·전달 사항</label>
+            <WriterTag writer="staff-only" />
+          </span>
+          <textarea
+            id="handover-staff"
+            className="textarea"
+            maxLength={500}
+            value={state.handoverStaffNotes[p.id] ?? ""}
+            onChange={(e) => dispatch({ type: "setHandoverStaffNote", patientId: p.id, text: e.target.value })}
+            placeholder="예: 다음 근무 때 다시 살펴볼 것, 보호자에게 전할 것 (실제 개인정보 입력 금지)"
+          />
+          <span className="hint">{(state.handoverStaffNotes[p.id] ?? "").length}/500자 · 이 칸에는 초안이 들어가지 않습니다 · DEMO 메모리에만 보관</span>
+        </div>
       </Panel>
       <Panel
         title="진료·간호·돌봄 기록"

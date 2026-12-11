@@ -1,3 +1,4 @@
+import { needsStaffReview } from "../../hospital/field-origin";
 import type { Patient } from "../../hospital/types";
 import { K_ADL_LABEL } from "../../hospital/types";
 import {
@@ -128,12 +129,17 @@ export function readinessChecks(assessment: SocialWorkAssessment, consent: Conse
       label: "평가 임시저장",
       ok: assessment.savedAt !== null
     },
+    // Only listed when a draft was applied into the note and nobody has looked at it yet.
+    ...(needsStaffReview(assessment.noteOrigin) && assessment.socialWorkerNote.trim()
+      ? [{ id: "noteReviewed", label: "소견란 초안 문구를 담당자가 확인 또는 수정", ok: false, detail: "초안 적용 후 확인 전" }]
+      : []),
     ...consentChecks(consent)
   ];
 }
 
 export function draftStatus(assessment: SocialWorkAssessment, consent: ConsentRecord): DraftStatus {
   if (validateAssessment(assessment).length > 0 || assessment.savedAt === null) return "작성 중";
+  if (needsStaffReview(assessment.noteOrigin) && assessment.socialWorkerNote.trim()) return "작성 중";
   if (consentChecks(consent).some((c) => !c.ok)) return "동의 확인 필요";
   return "전송 준비";
 }
@@ -207,7 +213,8 @@ export function buildReferralEnvelope(
         s === "other" ? `기타: ${assessment.serviceOther.trim()}` : SERVICE_LABEL[s]
       )
     };
-    if (scope.has("socialWorkerNote") && assessment.socialWorkerNote.trim()) {
+    // An applied draft nobody has confirmed or edited is never put into the payload.
+    if (scope.has("socialWorkerNote") && assessment.socialWorkerNote.trim() && !needsStaffReview(assessment.noteOrigin)) {
       envelope.livingNeeds.socialWorkerNote = assessment.socialWorkerNote.trim();
     }
   }

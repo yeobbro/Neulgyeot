@@ -33,6 +33,30 @@ export interface FallRiskRecord {
   assessedAt: string | null;
 }
 
+/**
+ * Skin observation as recorded by nursing staff. `stage` restates what was written down (0 = no finding);
+ * Neulgyeot never infers a stage. Used as history for the "피부·체위 확인 순서" list and, later, as the outcome label.
+ */
+export type SkinStage = 0 | 1 | 2 | 3 | 4 | "미분류";
+export interface SkinCheck {
+  id: string;
+  at: string; // ISO local (KST)
+  site: string | null; // e.g. "천골부"; null when no finding
+  stage: SkinStage;
+  recordedBy: string;
+}
+
+export interface BradenRecord {
+  tool: "Braden Scale";
+  score: number | null; // 6–23, lower = more risk factors recorded
+  assessedAt: string | null;
+}
+
+export interface WeightRecord {
+  date: string; // YYYY-MM-DD
+  kg: number;
+}
+
 export interface Diagnosis {
   system: "KCD";
   code: string;
@@ -143,6 +167,10 @@ export interface Patient {
   kAdl: KAdlAssessment[]; // most recent last
   cognition: CognitionRecord;
   fallRisk: FallRiskRecord;
+  /** Optional until every site records them: skin observations, Braden score, monthly weight. */
+  skinChecks?: SkinCheck[];
+  braden?: BradenRecord;
+  weights?: WeightRecord[];
   medications: Medication[];
   notes: CareNote[];
   vitals: VitalSign[]; // chronological

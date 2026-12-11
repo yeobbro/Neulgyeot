@@ -73,6 +73,7 @@ export const DUPLICATE_WINDOW_MIN: Record<CareType, number> = {
   hydration: 15,
   mobility_assist: 10,
   hygiene: 30,
+  skin_check: 30,
   observation: 5,
   other: 5
 };

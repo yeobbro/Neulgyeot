@@ -3,7 +3,7 @@
  * reloading the page resets the demo. Audit events are recorded in memory only
  * to demonstrate which actions a production system must audit.
  */
-import { demoNow } from "../demo/clock";
+import { clampShift, demoNow } from "../demo/clock";
 import { PATIENTS } from "../demo/hospital-data";
 import type { Patient } from "../hospital/types";
 import { initialAssessment, initialConsent } from "../integrations/municipal-referral/defaults";
@@ -11,11 +11,12 @@ import type { ConsentRecord, SocialWorkAssessment, TransferRecord } from "../int
 import { defaultSharingSetting } from "../family-report/build";
 import type { FamilyReport, GuardianSharingSetting } from "../family-report/types";
 import type { AuditEntry, CareEvent } from "../care/types";
+import type { LocalDraftKind } from "../local-llm/types";
 import { SEED_CARE_EVENTS } from "../demo/care-data";
 
 export type View = "summary" | "ward" | "records" | "quickcare" | "caretimeline" | "medication" | "discharge" | "family" | "alerts";
 
-export type AuditCategory = "지역연계" | "동의" | "보호자 리포트" | "공유 설정" | "관찰 검토";
+export type AuditCategory = "지역연계" | "동의" | "보호자 리포트" | "공유 설정" | "관찰 검토" | "기록 불일치" | "시연 시계";
 
 export interface AuditEvent {
   id: string;
@@ -41,7 +42,18 @@ export interface HospitalState {
   /** Quick Tagging (2026-11-06): care events (append-only; corrections void + replace) and their audit trail. */
   careEvents: CareEvent[];
   careAudit: AuditEntry[];
+  /** Record-conflict candidates a staff member has marked as checked (ids from lib/hospital/conflicts.ts). */
+  reviewedConflicts: string[];
+  /** 시연용 시계: minutes added to the 14:00 demo "now" (same day only). Changes derived views, never records. */
+  demoShiftMin: number;
+  /** 빠른 작업: the draft panel that should open and prepare its draft once. `nonce` makes repeated clicks distinct. */
+  quickDraft: { kind: LocalDraftKind; nonce: number } | null;
+  /** 인수인계 "담당자 판단·전달 사항" per patient — staff-only text; no draft is ever applied into it. */
+  handoverStaffNotes: Record<string, string>;
 }
+
+/** Which screen holds the draft panel for each quick action. */
+export const QUICK_DRAFT_VIEW: Record<LocalDraftKind, View> = { handover: "records", discharge_note: "discharge", family_message: "family" };
 
 export const CURRENT_ACTOR = "정다은 (의료사회복지사 · DEMO)";
 
@@ -62,7 +74,11 @@ export function initialState(patients: Patient[] = PATIENTS): HospitalState {
     reviewedSignals: [],
     audit: [],
     careEvents: SEED_CARE_EVENTS,
-    careAudit: []
+    careAudit: [],
+    reviewedConflicts: [],
+    demoShiftMin: 0,
+    quickDraft: null,
+    handoverStaffNotes: {}
   };
 }
 
@@ -84,7 +100,12 @@ export type HospitalAction =
   | { type: "reviewSignal"; patientId: string; signalId: string }
   | { type: "updateSharing"; setting: GuardianSharingSetting; action: string | null }
   | { type: "upsertReport"; report: FamilyReport; action: string | null }
-  | { type: "careCommit"; upsert: CareEvent[]; audit: AuditEntry };
+  | { type: "careCommit"; upsert: CareEvent[]; audit: AuditEntry }
+  | { type: "reviewConflict"; patientId: string; conflictId: string }
+  | { type: "setDemoShift"; shiftMin: number }
+  | { type: "quickDraft"; kind: LocalDraftKind }
+  | { type: "clearQuickDraft" }
+  | { type: "setHandoverStaffNote"; patientId: string; text: string };
 
 function audit(state: HospitalState, category: AuditCategory, action: string, patientId: string, detail = ""): HospitalState {
   const at = demoNow(state.tick);
@@ -148,5 +169,20 @@ export function hospitalReducer(state: HospitalState, action: HospitalAction): H
       const kept = state.careEvents.filter((e) => !ids.has(e.care_event_id));
       return { ...state, careEvents: [...kept, ...action.upsert], careAudit: [action.audit, ...state.careAudit] };
     }
+    case "reviewConflict": {
+      if (state.reviewedConflicts.includes(action.conflictId)) return state;
+      return audit({ ...state, reviewedConflicts: [...state.reviewedConflicts, action.conflictId] }, "기록 불일치", "기록 불일치 후보 확인 완료 표시", action.patientId, action.conflictId);
+    }
+    case "setDemoShift": {
+      const shiftMin = clampShift(action.shiftMin);
+      if (shiftMin === state.demoShiftMin) return state;
+      return audit({ ...state, demoShiftMin: shiftMin }, "시연 시계", shiftMin === 0 ? "시연 시계 처음으로" : "시연 시계 이동", "-", `+${shiftMin}분`);
+    }
+    case "quickDraft":
+      return { ...state, view: QUICK_DRAFT_VIEW[action.kind], quickDraft: { kind: action.kind, nonce: (state.quickDraft?.nonce ?? 0) + 1 } };
+    case "setHandoverStaffNote":
+      return { ...state, handoverStaffNotes: { ...state.handoverStaffNotes, [action.patientId]: action.text.slice(0, 500) } };
+    case "clearQuickDraft":
+      return state.quickDraft ? { ...state, quickDraft: null } : state;
   }
 }

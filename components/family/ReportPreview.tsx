@@ -2,6 +2,7 @@
 
 import { DEMO_FACILITY } from "@/lib/demo/hospital-data";
 import { formatKst } from "@/lib/demo/clock";
+import { needsStaffReview } from "@/lib/hospital/field-origin";
 import type { Guardian, Patient } from "@/lib/hospital/types";
 import { SECTION_TITLE, type FamilyReport, type ItemOrigin, type ReportStatus } from "@/lib/family-report/types";
 import type { Tone } from "@/components/ui/primitives";
@@ -82,7 +83,14 @@ export function ReportPreview({ report, patient, guardian }: { report: FamilyRep
           <h2>{SECTION_TITLE.communication}</h2>
           <div className="ritem">
             <span className="lbl">돌봄팀 메시지</span>
-            <span>{report.careTeamMessage || <span className="muted">(작성 전)</span>}<OriginTag origin="직원 작성" /></span>
+            <span>
+              {report.careTeamMessage || <span className="muted">(작성 전)</span>}
+              {needsStaffReview(report.careTeamMessageOrigin) && report.careTeamMessage ? (
+                <span className="origin auto">초안 적용 · 담당자 확인 전</span>
+              ) : (
+                <OriginTag origin="직원 작성" edited={report.careTeamMessageOrigin === "ai_edited"} />
+              )}
+            </span>
           </div>
           <div className="ritem">
             <span className="lbl">보호자 협조 요청</span>

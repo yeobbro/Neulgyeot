@@ -13,6 +13,7 @@ import { WardView } from "./WardView";
 import { RecordsView } from "./RecordsView";
 import { MedicationView } from "./MedicationView";
 import { AlertsView } from "./AlertsView";
+import { DemoClockControl } from "./DemoClockControl";
 import { DischargeWorkspace } from "@/components/discharge/DischargeWorkspace";
 import { FamilyReportWorkspace } from "@/components/family/FamilyReportWorkspace";
 import { QuickCareView } from "@/components/care/QuickCareView";
@@ -33,12 +34,13 @@ export function HospitalApp() {
         <div className="demo-bar" role="note">
           <span><strong>DEMO</strong> · 모든 환자·직원·기록은 합성(가상) 데이터입니다. 실제 진료·간호 판단에 사용할 수 없습니다.</span>
           <span>활력징후는 수기 입력 기록의 고정 예시값이며 의료기기와 실시간 연결되어 있지 않습니다.</span>
+          <DemoClockControl />
         </div>
         <div className={`workspace ${withSide ? "with-side" : ""}`}>
           {state.view === "ward" || state.view === "quickcare" ? null : <PatientList />}
           <div className="content" style={state.view === "ward" || state.view === "quickcare" ? { gridColumn: "1 / -1" } : undefined}>
             <main id="main" className="col col-center">
-              {state.view === "summary" && <SummaryView />}
+              {state.view === "summary" && <SummaryView notices={notices} />}
               {state.view === "ward" && <WardView />}
               {state.view === "records" && <RecordsView />}
               {state.view === "quickcare" && <QuickCareView />}

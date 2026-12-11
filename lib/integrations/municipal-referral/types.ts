@@ -5,6 +5,7 @@
  * integration standard. A production contract must follow approved municipal
  * API specifications, partner agreements, legal review and security review.
  */
+import type { TextOrigin } from "../../hospital/field-origin";
 import type { KAdlLevel } from "../../hospital/types";
 
 export const REFERRAL_SCHEMA_VERSION = "1.0" as const;
@@ -41,6 +42,8 @@ export interface SocialWorkAssessment {
   serviceOther: string;
   /** Social worker's note. Hospital-internal unless the `socialWorkerNote` category is approved. */
   socialWorkerNote: string;
+  /** Where the note's current text came from (see lib/hospital/field-origin.ts). Hospital-internal; never sent. */
+  noteOrigin?: TextOrigin;
   savedAt: string | null;
 }
 

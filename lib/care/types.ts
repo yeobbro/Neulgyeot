@@ -14,6 +14,7 @@ export const CARE_TYPES = [
   "hydration",
   "mobility_assist",
   "hygiene",
+  "skin_check",
   "observation",
   "other"
 ] as const;
@@ -27,6 +28,7 @@ export const CARE_TYPE_LABEL: Record<CareType, string> = {
   hydration: "수분 섭취",
   mobility_assist: "이동 보조",
   hygiene: "위생 관리",
+  skin_check: "피부 확인",
   observation: "관찰 기록",
   other: "기타 업무"
 };
