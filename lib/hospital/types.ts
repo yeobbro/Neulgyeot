@@ -95,8 +95,26 @@ export interface VitalSign {
   pulse: number | null;
   temp: number | null;
   spo2: number | null;
+  /** Optional — not every ward records these with each round. Missing means "not recorded", never "normal". */
+  rr?: number | null;
+  /** ACVPU as recorded by staff: Alert / new Confusion / Voice / Pain / Unresponsive. */
+  consciousness?: Consciousness | null;
+  /** true = on supplemental oxygen at the time of measurement. */
+  onOxygen?: boolean | null;
   source: string;
   recordedBy: string;
+}
+
+export type Consciousness = "A" | "C" | "V" | "P" | "U";
+
+/** 연명의료 관련 서류의 조회 결과 기록 (조회 자체는 국가 시스템에서 담당자가 한다 — 여기서는 결과만 적는다). */
+export interface AdvanceCareRecord {
+  /** 사전연명의료의향서 */
+  directive: "등록 확인" | "등록 없음" | "조회 전";
+  /** 연명의료계획서 */
+  plan: "작성됨" | "작성 안 됨" | "조회 전";
+  checkedAt: string | null;
+  checkedBy: string | null;
 }
 
 /** Explainable change signal versus the person's own synthetic baseline. */
@@ -171,6 +189,7 @@ export interface Patient {
   skinChecks?: SkinCheck[];
   braden?: BradenRecord;
   weights?: WeightRecord[];
+  advanceCare?: AdvanceCareRecord;
   medications: Medication[];
   notes: CareNote[];
   vitals: VitalSign[]; // chronological

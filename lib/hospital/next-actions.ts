@@ -11,9 +11,11 @@ import { buildDailyTimeline, isFuture } from "../care/timeline";
 import type { LocalDraftKind } from "../local-llm/types";
 import type { HospitalState, View } from "../state/hospital-store";
 import { reviewNotices, type ReviewNotice } from "./alerts";
+import { comfortProgress } from "./comfort-care";
+import { deteriorationFor, NEWS_BAND_PROMPT } from "./deterioration";
 import type { Patient } from "./types";
 
-export type NextActionKind = "지역연계 응답" | "기록 불일치" | "관찰 변화" | "케어 기록" | "투약 기록" | "퇴원 준비" | "보호자 리포트" | "보호자 권한";
+export type NextActionKind = "활력징후 확인" | "임종기 돌봄" | "지역연계 응답" | "기록 불일치" | "관찰 변화" | "케어 기록" | "투약 기록" | "퇴원 준비" | "보호자 리포트" | "보호자 권한";
 
 export interface NextAction {
   id: string;
@@ -27,13 +29,28 @@ export interface NextAction {
   draft?: LocalDraftKind;
 }
 
-const ORDER: NextActionKind[] = ["지역연계 응답", "기록 불일치", "관찰 변화", "케어 기록", "투약 기록", "퇴원 준비", "보호자 리포트", "보호자 권한"];
+/** "활력징후 확인" comes first: it is the one item where a person, not a record, is waiting. */
+const ORDER: NextActionKind[] = ["활력징후 확인", "임종기 돌봄", "지역연계 응답", "기록 불일치", "관찰 변화", "케어 기록", "투약 기록", "퇴원 준비", "보호자 리포트", "보호자 권한"];
 
 export function nextActions(p: Patient, state: HospitalState, allNotices?: ReviewNotice[]): NextAction[] {
   const clock = demoClock(state.demoShiftMin);
   const notices = (allNotices ?? reviewNotices([p], state)).filter((n) => n.patientId === p.id);
   const out: NextAction[] = [];
   const of = (kind: ReviewNotice["kind"]) => notices.filter((n) => n.kind === kind);
+
+  const det = deteriorationFor(p, clock.now);
+  if (det.needsCheck && det.score && !state.checkedVitals.includes(det.score.vitalId))
+    out.push({
+      id: `${p.id}:vital:${det.score.vitalId}`,
+      kind: "활력징후 확인",
+      title: det.score.band === "높음 구간" || det.score.band === "중간 구간" ? `환자를 직접 확인하기 — 조기경보 ${det.score.total}점 (${det.score.band})` : "환자를 직접 확인하기 — 활력징후 변화",
+      reason: `${det.reasons.filter((r) => !r.startsWith("기록 없음")).join(" · ")} — ${NEWS_BAND_PROMPT[det.score.band]}`,
+      target: "summary"
+    });
+
+  const comfort = comfortProgress(state.comfortCare[p.id]);
+  if (comfort.active && comfort.remaining.length)
+    out.push({ id: `${p.id}:comfort`, kind: "임종기 돌봄", title: `임종기 돌봄 체크리스트 ${comfort.remaining.length}건 남음`, reason: `다음: ${comfort.remaining[0]}`, target: "summary" });
 
   of("지역연계").forEach((n) => out.push({ id: n.id, kind: "지역연계 응답", title: "지자체 응답을 확인하고 보완 제출하기", reason: n.text, target: "discharge" }));
 

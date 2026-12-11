@@ -29,6 +29,7 @@ Neulgyeot is a KREWX product. See [Brand migration](docs/BRAND_MIGRATION.md) for
 | 보호자 리포트 | Family Care Reports: guardian/consent overview, report composer (period, category scope, rule-based draft with source records, staff edit, review, approval), PDF-style preview with browser print, mock delivery (incl. deterministic failure + retry), open simulation, history, sharing settings with suspension/revocation, audit trail. |
 | 로컬 LLM 초안 | "검토 필요" draft panels: discharge social-worker note (퇴원·지역연계 step 2), easy-language care-team message (보호자 리포트), shift handover summary (진료·간호 기록). Each sentence shows its source fact ids. |
 | 업무 보조 | 환자 요약 상단의 "다음 할 일"(고정 업무 순서)과 빠른 작업 버튼, 규칙으로만 찾는 "기록 불일치 후보"(두 기록을 출처와 함께 나란히 표시, 모델 미관여), 칸별 작성 주체 표시(EMR 가져옴 / 담당자 작성 / 초안 적용 후 확인 전), 시연용 시계(시간만 이동, 기록 불변) — see [Workflow assist](docs/WORKFLOW_ASSIST.md). |
+| 악화 조기경보 · 임종기 돌봄 | 기록된 활력징후에 NEWS2 점수표를 적용한 "악화 조기경보 점수"(항목별 기록값·점수 표시, 부분 점수·오래된 측정 구분, 본인 평소 대비 혈압 저하), 병동 "활력징후 확인 순서", 의료진이 직접 시작하는 "임종기 돌봄 체크리스트". 규칙 계산이며 진단·예측·응급 판단이 아님, 기준은 임상 검토 전 임시값 — see [Deterioration watch](docs/DETERIORATION_WATCH.md). |
 | 알림 | Neutral care-review notices (확인 필요 / 기록 없음 / 데이터 부족 / 관찰 중) and in-memory audit events. |
 
 ## Run locally
@@ -80,6 +81,7 @@ tests/                       node:test unit tests
 - [Data and safety principles](docs/DATA_AND_SAFETY.md)
 - [Local LLM drafts](docs/LOCAL_LLM.md)
 - [Workflow assist: record-conflict candidates, next action, field writers, demo clock](docs/WORKFLOW_ASSIST.md)
+- [Deterioration watch: NEWS2-style early-warning score, blood-pressure drop, comfort-care checklist](docs/DETERIORATION_WATCH.md)
 - [Community-care and AI strategy](docs/COMMUNITY_CARE_AND_AI_STRATEGY.md) — background for the separate Municipality product
 - [Brand migration](docs/BRAND_MIGRATION.md)
 

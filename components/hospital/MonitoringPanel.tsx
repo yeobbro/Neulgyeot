@@ -5,6 +5,7 @@ import type { VitalSign } from "@/lib/hospital/types";
 import { Badge, Panel } from "@/components/ui/primitives";
 import { useHospital } from "./HospitalContext";
 import { Sparkline } from "./Sparkline";
+import { DeteriorationPanel } from "./DeteriorationPanel";
 
 type VitalKey = "bp" | "pulse" | "temp" | "spo2";
 
@@ -23,6 +24,8 @@ export function MonitoringPanel() {
 
   return (
     <aside className="col col-right" aria-label="측정 기록 및 검토">
+      <DeteriorationPanel />
+
       <Panel
         title="최근 측정 (활력징후)"
         id="vitals"
@@ -72,6 +75,7 @@ export function MonitoringPanel() {
                 <th className="num">PR</th>
                 <th className="num">BT</th>
                 <th className="num">SpO₂</th>
+                <th className="num">RR</th>
               </tr>
             </thead>
             <tbody>
@@ -79,13 +83,14 @@ export function MonitoringPanel() {
                 <tr key={v.id}>
                   <td className="nowrap">{formatDateTime(v.at)}</td>
                   {v.sbp === null && v.pulse === null && v.temp === null && v.spo2 === null ? (
-                    <td colSpan={4} className="muted">기록 없음</td>
+                    <td colSpan={5} className="muted">기록 없음</td>
                   ) : (
                     <>
                       <td className="num">{v.sbp !== null ? `${v.sbp}/${v.dbp}` : "—"}</td>
                       <td className="num">{v.pulse ?? "—"}</td>
                       <td className="num">{v.temp?.toFixed(1) ?? "—"}</td>
                       <td className="num">{v.spo2 ?? "—"}</td>
+                      <td className="num">{v.rr ?? "—"}</td>
                     </>
                   )}
                 </tr>

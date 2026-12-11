@@ -497,3 +497,19 @@ tr.voided td:last-child, tr.voided td:nth-last-child(2) { text-decoration: none;
   .conflict-vs { justify-self: center; }
   .demo-clock { margin-left: 0; }
 }
+
+/* 악화 조기경보 점수 (components/hospital/DeteriorationPanel.tsx) · 임종기 돌봄 체크리스트 */
+.news-head { display: flex; gap: 10px; align-items: center; padding: 10px 12px 4px; }
+.news-total { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 6px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; border: 1px solid var(--border); background: var(--surface-2); }
+.news-total.red { background: var(--red-soft); color: var(--red); border-color: #f0b8b3; }
+.news-total.amber { background: var(--amber-soft); color: var(--amber); border-color: #efd590; }
+.news-total.green { background: var(--green-soft); color: var(--green); border-color: #b9dfc6; }
+.news-prompt { margin: 4px 12px 8px; font-size: 12.5px; font-weight: 600; }
+.news-items td, .news-items th { padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
+.news-items tr.scored td { background: #fffbef; font-weight: 600; }
+.news-drop { margin: 8px 12px; padding: 6px 8px; font-size: 12.5px; border: 1px solid #efd590; background: #fffbef; border-radius: 3px; }
+tr.watch-now td { background: #fffbef; }
+.comfort-adv { margin: 0 0 8px; font-size: 12.5px; }
+.comfort-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.comfort-list label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 6px; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font-size: 12.5px; }
+.comfort-list input { margin-top: 2px; }

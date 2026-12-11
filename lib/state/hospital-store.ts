@@ -6,6 +6,7 @@
 import { clampShift, demoNow } from "../demo/clock";
 import { PATIENTS } from "../demo/hospital-data";
 import type { Patient } from "../hospital/types";
+import type { ComfortCareState, ComfortItemId } from "../hospital/comfort-care";
 import { initialAssessment, initialConsent } from "../integrations/municipal-referral/defaults";
 import type { ConsentRecord, SocialWorkAssessment, TransferRecord } from "../integrations/municipal-referral/types";
 import { defaultSharingSetting } from "../family-report/build";
@@ -16,7 +17,7 @@ import { SEED_CARE_EVENTS } from "../demo/care-data";
 
 export type View = "summary" | "ward" | "records" | "quickcare" | "caretimeline" | "medication" | "discharge" | "family" | "alerts";
 
-export type AuditCategory = "지역연계" | "동의" | "보호자 리포트" | "공유 설정" | "관찰 검토" | "기록 불일치" | "시연 시계";
+export type AuditCategory = "지역연계" | "동의" | "보호자 리포트" | "공유 설정" | "관찰 검토" | "기록 불일치" | "시연 시계" | "악화 조기경보" | "임종기 돌봄";
 
 export interface AuditEvent {
   id: string;
@@ -50,6 +51,10 @@ export interface HospitalState {
   quickDraft: { kind: LocalDraftKind; nonce: number } | null;
   /** 인수인계 "담당자 판단·전달 사항" per patient — staff-only text; no draft is ever applied into it. */
   handoverStaffNotes: Record<string, string>;
+  /** 악화 조기경보: vital-sign record ids a staff member marked "환자 직접 확인함". A newer reading asks again. */
+  checkedVitals: string[];
+  /** 임종기 돌봄 체크리스트 per patient — started and ended by staff only; the system never starts it. */
+  comfortCare: Record<string, ComfortCareState>;
 }
 
 /** Which screen holds the draft panel for each quick action. */
@@ -76,6 +81,8 @@ export function initialState(patients: Patient[] = PATIENTS): HospitalState {
     careEvents: SEED_CARE_EVENTS,
     careAudit: [],
     reviewedConflicts: [],
+    checkedVitals: [],
+    comfortCare: {},
     demoShiftMin: 0,
     quickDraft: null,
     handoverStaffNotes: {}
@@ -102,6 +109,10 @@ export type HospitalAction =
   | { type: "upsertReport"; report: FamilyReport; action: string | null }
   | { type: "careCommit"; upsert: CareEvent[]; audit: AuditEntry }
   | { type: "reviewConflict"; patientId: string; conflictId: string }
+  | { type: "checkVital"; patientId: string; vitalId: string }
+  | { type: "startComfortCare"; patientId: string }
+  | { type: "endComfortCare"; patientId: string }
+  | { type: "toggleComfortItem"; patientId: string; itemId: ComfortItemId }
   | { type: "setDemoShift"; shiftMin: number }
   | { type: "quickDraft"; kind: LocalDraftKind }
   | { type: "clearQuickDraft" }
@@ -168,6 +179,28 @@ export function hospitalReducer(state: HospitalState, action: HospitalAction): H
       const ids = new Set(action.upsert.map((e) => e.care_event_id));
       const kept = state.careEvents.filter((e) => !ids.has(e.care_event_id));
       return { ...state, careEvents: [...kept, ...action.upsert], careAudit: [action.audit, ...state.careAudit] };
+    }
+    case "checkVital": {
+      if (state.checkedVitals.includes(action.vitalId)) return state;
+      return audit({ ...state, checkedVitals: [...state.checkedVitals, action.vitalId] }, "악화 조기경보", "환자 직접 확인 표시", action.patientId, action.vitalId);
+    }
+    case "startComfortCare": {
+      if (state.comfortCare[action.patientId]) return state;
+      const next = { ...state, comfortCare: { ...state.comfortCare, [action.patientId]: { startedAt: demoNow(state.tick), startedBy: CURRENT_ACTOR, done: [] } } };
+      return audit(next, "임종기 돌봄", "임종기 돌봄 체크리스트 시작 (담당자 판단)", action.patientId);
+    }
+    case "endComfortCare": {
+      if (!state.comfortCare[action.patientId]) return state;
+      const rest = { ...state.comfortCare };
+      delete rest[action.patientId];
+      return audit({ ...state, comfortCare: rest }, "임종기 돌봄", "임종기 돌봄 체크리스트 종료", action.patientId);
+    }
+    case "toggleComfortItem": {
+      const c = state.comfortCare[action.patientId];
+      if (!c) return state;
+      const on = !c.done.includes(action.itemId);
+      const done = on ? [...c.done, action.itemId] : c.done.filter((i) => i !== action.itemId);
+      return audit({ ...state, comfortCare: { ...state.comfortCare, [action.patientId]: { ...c, done } } }, "임종기 돌봄", on ? "체크리스트 항목 완료 표시" : "체크리스트 항목 완료 취소", action.patientId, action.itemId);
     }
     case "reviewConflict": {
       if (state.reviewedConflicts.includes(action.conflictId)) return state;

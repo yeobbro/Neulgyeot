@@ -10,6 +10,7 @@ export function PatientBanner({ right }: { right?: React.ReactNode }) {
   const { patient: p, state } = useHospital();
   const today = demoClock(state.demoShiftMin).today;
   const principal = p.diagnoses.find((d) => d.principal);
+  const comfort = Boolean(state.comfortCare[p.id]);
   return (
     <section className="panel pbanner" aria-label="선택된 환자">
       <Avatar initials={p.initials} large />
@@ -22,6 +23,7 @@ export function PatientBanner({ right }: { right?: React.ReactNode }) {
           <span className="mono muted">{p.id}</span>
           <Badge tone={STATUS_TONE[p.status]}>{p.status}</Badge>
           <Badge tone="demo">합성 데이터</Badge>
+          {comfort ? <Badge tone="blue">임종기 돌봄 진행 중</Badge> : null}
         </div>
         <div className="pbanner-facts">
           <span><b>병동</b>{p.ward} {p.room}호 {p.bed}번 침상</span>
