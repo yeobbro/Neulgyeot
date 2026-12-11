@@ -6,6 +6,7 @@
  * patient, and nothing here is a clinical interpretation.
  */
 import type {
+  AdvanceCareRecord,
   CareNote,
   DailyLivingRecord,
   Patient,
@@ -835,7 +836,44 @@ const SKIN_DEMO: Record<string, Pick<Patient, "skinChecks" | "braden" | "weights
   }
 };
 
-export const PATIENTS: Patient[] = BASE_PATIENTS.map((p) => ({ ...p, ...(SKIN_DEMO[p.id] ?? {}) }));
+/**
+ * DEMO overlay for the early-warning score (docs/DETERIORATION_WATCH.md). The morning round keeps its five values;
+ * respiratory rate / consciousness / oxygen are added to the latest reading where a ward "records" them, and two
+ * patients get an extra afternoon reading so the score and the pressure-drop rule can be seen. All synthetic.
+ *  - SYN-P-0009: afternoon reading with lower pressure, faster pulse and breathing → 높음 구간 + 혈압 저하.
+ *  - SYN-P-0007: SpO₂ 93% and breathing 21/min on the morning round → 낮음 구간 4점 (no single 3-point item).
+ *  - SYN-P-0002 / 0006: respiratory rate not recorded → partial score, labelled as such.
+ *  - SYN-P-0004: on leave, no reading for two days → stale.
+ */
+const ROUND_EXTRAS: Record<string, Pick<VitalSign, "rr" | "consciousness" | "onOxygen">> = {
+  "SYN-P-0001": { rr: 16, consciousness: "A", onOxygen: false },
+  "SYN-P-0003": { rr: 17, consciousness: "A", onOxygen: false },
+  "SYN-P-0005": { rr: 16, consciousness: "A", onOxygen: false },
+  "SYN-P-0007": { rr: 21, consciousness: "A", onOxygen: false },
+  "SYN-P-0008": { rr: 15, consciousness: "A", onOxygen: false },
+  "SYN-P-0009": { rr: 18, consciousness: "A", onOxygen: false },
+  "SYN-P-0010": { rr: 14, consciousness: "A", onOxygen: false },
+  "SYN-P-0002": { consciousness: "A", onOxygen: false },
+  "SYN-P-0006": { consciousness: "A", onOxygen: false }
+};
+const AFTERNOON_READINGS: Record<string, Omit<VitalSign, "id" | "source">> = {
+  "SYN-P-0009": { at: "2026-11-03T13:20", sbp: 92, dbp: 56, pulse: 104, temp: 37.9, spo2: 93, rr: 22, consciousness: "A", onOxygen: false, recordedBy: "이하린" }
+};
+const ADVANCE_CARE_DEMO: Record<string, AdvanceCareRecord> = {
+  "SYN-P-0009": { directive: "등록 확인", plan: "작성 안 됨", checkedAt: "2026-10-06", checkedBy: "정다은" },
+  "SYN-P-0003": { directive: "등록 없음", plan: "작성 안 됨", checkedAt: "2026-09-12", checkedBy: "정다은" }
+};
+
+function withVitalDemo(p: Patient): Patient {
+  const extras = ROUND_EXTRAS[p.id];
+  const lastRecorded = [...p.vitals].reverse().find((v) => v.sbp !== null || v.pulse !== null);
+  const vitals = p.vitals.map((v) => (extras && v === lastRecorded ? { ...v, ...extras } : v));
+  const pm = AFTERNOON_READINGS[p.id];
+  if (pm) vitals.push({ id: `${p.id}-V${vitals.length + 1}`, source: VITAL_SOURCE, ...pm });
+  return { ...p, vitals, ...(ADVANCE_CARE_DEMO[p.id] ? { advanceCare: ADVANCE_CARE_DEMO[p.id] } : {}) };
+}
+
+export const PATIENTS: Patient[] = BASE_PATIENTS.map((p) => withVitalDemo({ ...p, ...(SKIN_DEMO[p.id] ?? {}) }));
 
 export const MUNICIPALITIES = [
   { code: "DEMO-MUNI-11001", name: "DEMO시 늘봄구", organization: "늘봄구 통합돌봄 전담팀 (DEMO)" },

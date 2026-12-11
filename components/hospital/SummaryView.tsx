@@ -9,6 +9,7 @@ import { useHospital } from "./HospitalContext";
 import { PatientBanner } from "./PatientBanner";
 import { NextActionPanel } from "./NextActionPanel";
 import { ConflictPanel } from "./ConflictPanel";
+import { ComfortCarePanel } from "./ComfortCarePanel";
 
 function AdlRow({ label, level, prev }: { label: string; level: KAdlLevel; prev?: KAdlLevel }) {
   // Visual: more filled = more independent (3 = 자립).
@@ -206,6 +207,8 @@ export function SummaryView({ notices }: { notices: ReviewNotice[] }) {
           </div>
         </Panel>
       </div>
+
+      <ComfortCarePanel />
     </>
   );
 }

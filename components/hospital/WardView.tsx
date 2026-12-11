@@ -8,6 +8,8 @@ import { useMemo } from "react";
 import { CARE_PLAN } from "@/lib/demo/care-data";
 import { demoClock } from "@/lib/demo/clock";
 import { formatDateTime } from "@/lib/hospital/derive";
+import { DETERIORATION_VERSION, deteriorationBoard } from "@/lib/hospital/deterioration";
+import { BAND_TONE } from "./DeteriorationPanel";
 import { SKIN_PRIORITY_VERSION, SKIN_RULES, skinPriorityBoard } from "@/lib/hospital/skin-priority";
 
 const BED_CLASS: Record<AdmissionStatus, string> = { 재원: "s-admitted", "퇴원 예정": "s-discharge", "외출·외박": "s-leave" };
@@ -33,8 +35,52 @@ export function WardView() {
     };
   }, [patients, state.careEvents, now]);
 
+  const watch = useMemo(() => {
+    const byId = new Map(patients.map((p) => [p.id, p]));
+    return deteriorationBoard(patients, now).map((d) => ({ d, p: byId.get(d.patientId)! }));
+  }, [patients, now]);
+  const watchNow = watch.filter((x) => x.d.needsCheck);
+
   return (
     <>
+      <Panel title={`활력징후 확인 순서 (지금 확인 ${watchNow.length}명)`} id="vital-watch" actions={<Badge tone="demo">NEWS2 방식 · {DETERIORATION_VERSION} · 기준 임상 검토 전</Badge>} flush>
+        <p className="muted small" style={{ margin: "8px 12px" }}>
+          기록된 활력징후에 NEWS2 점수표를 적용해 <strong>먼저 가 볼 순서</strong>로 정렬했습니다. 진단이나 응급 판단이 아니며 병원의 응급 호출 절차를 대신하지 않습니다. 기록이 없는 항목은 정상으로 계산하지 않습니다.
+        </p>
+        <div className="tbl-wrap">
+          <table className="tbl" data-testid="vital-watch">
+            <thead>
+              <tr>
+                <th>병동</th>
+                <th>환자</th>
+                <th className="num">점수</th>
+                <th>구간</th>
+                <th>근거 (기록값 → 점수)</th>
+                <th>마지막 측정</th>
+                <th>확인</th>
+              </tr>
+            </thead>
+            <tbody>
+              {watch.map(({ d, p }) => (
+                <tr key={p.id} data-testid={`watch-row-${p.id}`} className={d.needsCheck ? "watch-now" : undefined}>
+                  <td>{p.ward}</td>
+                  <td><button type="button" className="btn btn-sm" onClick={() => open(p.id)} aria-label={`${p.name} 환자 요약 열기`}>{p.name}</button> <span className="muted small">{p.room}-{p.bed}</span></td>
+                  <td className="num">{d.score && d.score.band !== "데이터 부족" ? d.score.total : "—"}</td>
+                  <td>
+                    {d.score ? <Badge tone={d.stale ? "outline" : BAND_TONE[d.score.band]}>{d.score.band}</Badge> : <Badge tone="outline">기록 없음</Badge>}
+                    {d.bpDrop && !d.stale ? <> <Badge tone="amber">혈압 저하</Badge></> : null}
+                    {d.score && !d.score.complete && d.score.band !== "데이터 부족" ? <span className="muted small"> 부분 {d.score.recorded}/7</span> : null}
+                  </td>
+                  <td className="small">{d.reasons.length ? d.reasons.join(" · ") : <span className="muted">점수 항목 없음</span>}</td>
+                  <td className="nowrap">{d.score ? formatDateTime(d.score.at) : "—"}{d.stale ? <span className="muted small"> · {d.hoursSince}시간 전</span> : null}</td>
+                  <td>{d.needsCheck ? (state.checkedVitals.includes(d.score!.vitalId) ? <Badge tone="green">확인함</Badge> : <Badge tone="amber">확인 필요</Badge>) : <span className="muted">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
       <Panel title="피부·체위 확인 순서" id="skin-priority" actions={<Badge tone="demo">규칙 {SKIN_PRIORITY_VERSION} · 가중치 임상 검토 전</Badge>} flush>
         <p className="muted small" data-testid="skin-priority-note" style={{ margin: "8px 12px" }}>
           기록된 사실만으로 정한 <strong>확인 순서</strong>입니다. 질병 판단이나 발생 가능성 수치가 아니며, &lsquo;기록 공백&rsquo;은 케어를 하지 않았다는 뜻이 아닙니다.
