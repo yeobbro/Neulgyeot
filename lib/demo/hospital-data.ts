@@ -437,7 +437,9 @@ export const PATIENTS: Patient[] = [
     ],
     notes: [
       note("SYN-P-0005", 1, "2026-11-03T09:00", "재활", "박지훈", "계단 오르내리기 연습 4층분 기록, 난간 사용.", true),
-      note("SYN-P-0005", 2, "2026-11-02T11:20", "사회복지", "정다은", "퇴원 후 자녀 가족과 거주 예정. 주소지 이전 예정 여부 확인 필요.", false)
+      note("SYN-P-0005", 2, "2026-11-02T11:20", "사회복지", "정다은", "퇴원 후 자녀 가족과 거주 예정. 주소지 이전 예정 여부 확인 필요.", false),
+      // DEMO: a rehab note on a day whose daily-living record counts 0 sessions → shows the "기록 불일치 후보" rule
+      note("SYN-P-0005", 3, "2026-11-01T14:30", "재활", "박지훈", "하지 근력 운동 15분 참여 기록.", false)
     ],
     vitals: vitals("SYN-P-0005", "김수아", [
       [142, 84, 76, 36.6, 97],
@@ -555,7 +557,9 @@ export const PATIENTS: Patient[] = [
     ],
     notes: [
       note("SYN-P-0007", 1, "2026-11-03T06:40", "간호", "이하린", "아침 체중 측정 기록. 섭취·배설량 기록 진행.", false),
-      note("SYN-P-0007", 2, "2026-11-02T10:00", "요양", "오정희", "오전 산책 프로그램 10분 참여 기록.", true)
+      note("SYN-P-0007", 2, "2026-11-02T10:00", "요양", "오정희", "오전 산책 프로그램 10분 참여 기록.", true),
+      // DEMO: a meal figure in a note that differs from the day's daily-living record → shows the "기록 불일치 후보" rule
+      note("SYN-P-0007", 3, "2026-11-01T18:40", "간호", "이하린", "저녁 식사 약 30% 섭취 기록. 식사 보조 1인.", false)
     ],
     vitals: vitals("SYN-P-0007", "이하린", [
       [122, 68, 66, 36.4, 95],

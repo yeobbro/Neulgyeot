@@ -1,3 +1,4 @@
+import { needsStaffReview } from "../hospital/field-origin";
 import { K_ADL_LABEL, type Guardian, type Patient } from "../hospital/types";
 import { latestKAdl, previousKAdl } from "../hospital/derive";
 import type { ReadinessCheck } from "../integrations/municipal-referral/types";
@@ -187,6 +188,10 @@ export function approvalChecks(report: FamilyReport, setting: GuardianSharingSet
       label: "돌봄팀 메시지 작성",
       ok: !report.categories.includes("communication") || report.careTeamMessage.trim().length > 0
     },
+    // Only listed when a draft was applied into the message and nobody has looked at it yet.
+    ...(needsStaffReview(report.careTeamMessageOrigin) && report.careTeamMessage.trim()
+      ? [{ id: "messageReviewed", label: "돌봄팀 메시지 초안 문구를 담당자가 확인 또는 수정", ok: false, detail: "초안 적용 후 확인 전" }]
+      : []),
     { id: "review", label: "모든 항목의 출처·내용 검토 확인", ok: report.reviewConfirmed }
   ];
 }

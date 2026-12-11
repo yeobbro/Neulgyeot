@@ -28,6 +28,7 @@ Neulgyeot is a KREWX product. See [Brand migration](docs/BRAND_MIGRATION.md) for
 | 퇴원·지역연계 | 5-step discharge referral: plan → social-work assessment (validated, draft save) → third-party consent & legal-basis review gate → minimum-necessary JSON payload preview with copy → mock send, status timeline, 보완 요청 resubmission. |
 | 보호자 리포트 | Family Care Reports: guardian/consent overview, report composer (period, category scope, rule-based draft with source records, staff edit, review, approval), PDF-style preview with browser print, mock delivery (incl. deterministic failure + retry), open simulation, history, sharing settings with suspension/revocation, audit trail. |
 | 로컬 LLM 초안 | "검토 필요" draft panels: discharge social-worker note (퇴원·지역연계 step 2), easy-language care-team message (보호자 리포트), shift handover summary (진료·간호 기록). Each sentence shows its source fact ids. |
+| 업무 보조 | 환자 요약 상단의 "다음 할 일"(고정 업무 순서)과 빠른 작업 버튼, 규칙으로만 찾는 "기록 불일치 후보"(두 기록을 출처와 함께 나란히 표시, 모델 미관여), 칸별 작성 주체 표시(EMR 가져옴 / 담당자 작성 / 초안 적용 후 확인 전), 시연용 시계(시간만 이동, 기록 불변) — see [Workflow assist](docs/WORKFLOW_ASSIST.md). |
 | 알림 | Neutral care-review notices (확인 필요 / 기록 없음 / 데이터 부족 / 관찰 중) and in-memory audit events. |
 
 ## Run locally
@@ -78,6 +79,7 @@ tests/                       node:test unit tests
 - [Technical roadmap](docs/ROADMAP.md)
 - [Data and safety principles](docs/DATA_AND_SAFETY.md)
 - [Local LLM drafts](docs/LOCAL_LLM.md)
+- [Workflow assist: record-conflict candidates, next action, field writers, demo clock](docs/WORKFLOW_ASSIST.md)
 - [Community-care and AI strategy](docs/COMMUNITY_CARE_AND_AI_STRATEGY.md) — background for the separate Municipality product
 - [Brand migration](docs/BRAND_MIGRATION.md)
 

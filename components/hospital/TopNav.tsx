@@ -1,5 +1,6 @@
 "use client";
 
+import { demoClock } from "@/lib/demo/clock";
 import { DEMO_FACILITY, DEMO_STAFF } from "@/lib/demo/hospital-data";
 import type { View } from "@/lib/state/hospital-store";
 import { useHospital } from "./HospitalContext";
@@ -18,6 +19,7 @@ const NAV: { view: View; label: string }[] = [
 
 export function TopNav({ noticeCount }: { noticeCount: number }) {
   const { state, dispatch } = useHospital();
+  const clock = demoClock(state.demoShiftMin);
   return (
     <header className="topbar">
       <div className="brand">
@@ -45,7 +47,7 @@ export function TopNav({ noticeCount }: { noticeCount: number }) {
       </nav>
       <div className="topbar-right">
         <span className="facility">
-          {DEMO_FACILITY.name} · {DEMO_FACILITY.today}
+          {DEMO_FACILITY.name} · {clock.today} {clock.hhmm}
         </span>
         <a className="btn btn-sm" href="/family">보호자 화면</a>
         <span className="badge demo">DEMO</span>

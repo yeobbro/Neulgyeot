@@ -20,3 +20,35 @@ export function formatKst(iso: string): string {
   if (!m) return iso || "—";
   return `${m[1]}.${m[2]}.${m[3]} ${m[4]}:${m[5]}`;
 }
+
+/**
+ * 시연용 시계 (demo time shift). The demo day starts at 14:00 KST; a presenter can move the clock forward within the
+ * same day so time-dependent screens (care timeline "기록 누락", next-action card) can be shown changing. It only
+ * changes what "now" means for derived views — no record is created, edited or removed by moving the clock.
+ */
+export const DEMO_DAY = "2026-11-03";
+export const DEMO_SHIFT_STEP_MIN = 60;
+/** 14:00 + 480 min = 22:00, the last planned care slot of the day is 21:00. */
+export const DEMO_SHIFT_MAX_MIN = 480;
+
+export interface DemoClock {
+  /** ISO with +09:00 offset. */
+  now: string;
+  /** YYYY-MM-DD */
+  today: string;
+  /** HH:MM */
+  hhmm: string;
+  shiftMin: number;
+}
+
+export function clampShift(min: number): number {
+  if (!Number.isFinite(min)) return 0;
+  return Math.max(0, Math.min(DEMO_SHIFT_MAX_MIN, Math.round(min)));
+}
+
+export function demoClock(shiftMin = 0): DemoClock {
+  const s = clampShift(shiftMin);
+  const total = BASE_MINUTES + s;
+  const hhmm = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  return { now: `${DEMO_DAY}T${hhmm}:00+09:00`, today: DEMO_DAY, hhmm, shiftMin: s };
+}

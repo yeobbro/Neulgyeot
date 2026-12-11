@@ -1,11 +1,14 @@
 "use client";
 
-import { DEMO_FACILITY } from "@/lib/demo/hospital-data";
+import { demoClock } from "@/lib/demo/clock";
+import type { ReviewNotice } from "@/lib/hospital/alerts";
 import { ageAt, formatDateTime, latestKAdl, morseBand, previousKAdl } from "@/lib/hospital/derive";
 import { K_ADL_LABEL, type KAdlLevel } from "@/lib/hospital/types";
 import { Badge, KV, Panel } from "@/components/ui/primitives";
 import { useHospital } from "./HospitalContext";
 import { PatientBanner } from "./PatientBanner";
+import { NextActionPanel } from "./NextActionPanel";
+import { ConflictPanel } from "./ConflictPanel";
 
 function AdlRow({ label, level, prev }: { label: string; level: KAdlLevel; prev?: KAdlLevel }) {
   // Visual: more filled = more independent (3 = 자립).
@@ -26,8 +29,9 @@ function AdlRow({ label, level, prev }: { label: string; level: KAdlLevel; prev?
   );
 }
 
-export function SummaryView() {
-  const { patient: p, dispatch } = useHospital();
+export function SummaryView({ notices }: { notices: ReviewNotice[] }) {
+  const { patient: p, state, dispatch } = useHospital();
+  const today = demoClock(state.demoShiftMin).today;
   const adl = latestKAdl(p);
   const prev = previousKAdl(p);
   const notes = [...p.notes].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
@@ -42,13 +46,16 @@ export function SummaryView() {
         }
       />
 
+      <NextActionPanel notices={notices} />
+      <ConflictPanel />
+
       <div className="grid-2">
         <Panel title="환자 기본 정보" id="p-info">
           <KV
             items={[
               ["환자 ID", <span key="id" className="mono">{p.id}</span>],
               ["성명", p.name],
-              ["생년월일", `${p.birthDate} (만 ${ageAt(p.birthDate, DEMO_FACILITY.today)}세)`],
+              ["생년월일", `${p.birthDate} (만 ${ageAt(p.birthDate, today)}세)`],
               ["성별", p.gender],
               ["병동/병실/침상", `${p.ward} · ${p.room}호 · ${p.bed}번`],
               ["주치의", p.physician],

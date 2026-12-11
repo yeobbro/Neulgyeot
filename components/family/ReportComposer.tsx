@@ -21,6 +21,8 @@ import { useHospital } from "@/components/hospital/HospitalContext";
 import { formatSources, OriginTag, REPORT_TONE, ReportPreview } from "./ReportPreview";
 import { LocalDraftPanel } from "@/components/ai/LocalDraftPanel";
 import { familyFacts } from "@/lib/local-llm/facts";
+import { WriterTag } from "@/components/ui/WriterTag";
+import { needsStaffReview, originAfterEdit } from "@/lib/hospital/field-origin";
 
 const EDITABLE: FamilyReport["status"][] = ["작성 중", "검토 중", "승인 완료"];
 
@@ -233,11 +235,25 @@ export function ReportComposer() {
               <>
               <div className="grid-2">
                 <label className="field">
-                  <span className="label">돌봄팀 메시지<span className="req">*</span></span>
-                  <textarea className="textarea" disabled={!editable} value={report.careTeamMessage} onChange={(e) => edit({ careTeamMessage: e.target.value })} />
+                  <span className="field-head">
+                    <span className="label">돌봄팀 메시지<span className="req">*</span></span>
+                    <WriterTag writer={report.careTeamMessage.trim() ? report.careTeamMessageOrigin ?? "staff" : "staff"} />
+                    {editable && needsStaffReview(report.careTeamMessageOrigin) && report.careTeamMessage.trim() ? (
+                      <button type="button" className="btn btn-sm" onClick={() => edit({ careTeamMessageOrigin: "ai_confirmed" })}>내용 확인함</button>
+                    ) : null}
+                  </span>
+                  <textarea
+                    className="textarea"
+                    disabled={!editable}
+                    value={report.careTeamMessage}
+                    onChange={(e) => edit({ careTeamMessage: e.target.value, careTeamMessageOrigin: originAfterEdit(report.careTeamMessageOrigin, e.target.value) })}
+                  />
                 </label>
                 <label className="field">
-                  <span className="label">보호자 협조 요청<span className="opt">선택</span></span>
+                  <span className="field-head">
+                    <span className="label">보호자 협조 요청<span className="opt">선택</span></span>
+                    <WriterTag writer="staff-only" />
+                  </span>
                   <textarea className="textarea" disabled={!editable} value={report.familyRequests} onChange={(e) => edit({ familyRequests: e.target.value })} />
                   <span className="hint">담당 부서: {report.contactDepartment}</span>
                 </label>
@@ -249,7 +265,9 @@ export function ReportComposer() {
                 disabled={!editable}
                 maxChars={400}
                 applyLabel="돌봄팀 메시지에 적용"
-                onApply={(text) => edit({ careTeamMessage: text })}
+                onApply={(text) => edit({ careTeamMessage: text, careTeamMessageOrigin: "ai_draft" })}
+                autoRunNonce={state.quickDraft?.kind === "family_message" ? state.quickDraft.nonce : undefined}
+                onAutoRun={() => dispatch({ type: "clearQuickDraft" })}
               />
               </>
             ) : null}

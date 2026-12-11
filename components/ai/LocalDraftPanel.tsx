@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ruleDraft } from "@/lib/local-llm/facts";
 import { LOCAL_DRAFT_LABEL, type DraftFact, type DraftSentence, type LocalDraftKind, type LocalDraftResult, type LocalLLMHealth } from "@/lib/local-llm/types";
 import { joinForField } from "@/lib/local-llm/verify";
@@ -16,6 +16,9 @@ interface Props {
   applyLabel?: string;
   maxChars?: number;
   disabled?: boolean;
+  /** 빠른 작업: when this number changes the panel scrolls into view and prepares its draft once. */
+  autoRunNonce?: number;
+  onAutoRun?: () => void;
 }
 
 type Draft = { engine: "local-llm" | "rules"; sentences: DraftSentence[]; model?: string; rejected: number; note?: string };
@@ -25,7 +28,7 @@ type Draft = { engine: "local-llm" | "rules"; sentences: DraftSentence[]; model?
  * the facts it was built from. Nothing is saved or sent: staff apply the text into the field, edit it and save as usual.
  * Without a connected local LLM the panel offers the rule-based draft (the facts themselves).
  */
-export function LocalDraftPanel({ kind, patientId, facts, onApply, applyLabel = "입력란에 적용", maxChars, disabled }: Props) {
+export function LocalDraftPanel({ kind, patientId, facts, onApply, applyLabel = "입력란에 적용", maxChars, disabled, autoRunNonce, onAutoRun }: Props) {
   const [health, setHealth] = useState<LocalLLMHealth | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<(Draft & { key: string }) | null>(null);
@@ -72,9 +75,29 @@ export function LocalDraftPanel({ kind, patientId, facts, onApply, applyLabel = 
 
   const text = draft ? joinForField(draft.sentences, kind, maxChars) : "";
   const connected = health?.ok === true;
+  const generate = connected ? run : () => setDraft(rules("로컬 LLM이 연결되어 있지 않아 규칙 기반 초안(기록 사실 나열)을 보여 드립니다."));
+
+  // 빠른 작업 button: once the connection state is known, bring the panel into view and prepare the draft one time.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handledNonce = useRef<number | undefined>(undefined);
+  const generateRef = useRef(generate);
+  useEffect(() => {
+    generateRef.current = generate;
+  });
+  useEffect(() => {
+    if (autoRunNonce === undefined || health === null || handledNonce.current === autoRunNonce) return;
+    handledNonce.current = autoRunNonce;
+    const id = window.setTimeout(() => {
+      rootRef.current?.scrollIntoView({ block: "center" });
+      if (!disabled && facts.length > 0) generateRef.current();
+      onAutoRun?.();
+    }, 0);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per nonce after the health check
+  }, [autoRunNonce, health]);
 
   return (
-    <div className={`llm-draft ${styles.panel}`} aria-live="polite">
+    <div ref={rootRef} className={`llm-draft ${styles.panel}`} aria-live="polite">
       <div className={styles.head}>
         <strong>{LOCAL_DRAFT_LABEL[kind]}</strong>
         <span className="row" style={{ gap: 6 }}>
@@ -85,7 +108,7 @@ export function LocalDraftPanel({ kind, patientId, facts, onApply, applyLabel = 
           ) : (
             <Badge tone="outline">로컬 LLM 미연결 · 규칙 기반</Badge>
           )}
-          <button type="button" className="btn btn-sm" disabled={busy || disabled || facts.length === 0} onClick={connected ? run : () => setDraft(rules("로컬 LLM이 연결되어 있지 않아 규칙 기반 초안(기록 사실 나열)을 보여 드립니다."))}>
+          <button type="button" className="btn btn-sm" disabled={busy || disabled || facts.length === 0} onClick={generate}>
             {busy ? "초안 작성 중…" : connected ? "로컬 LLM 초안 만들기" : "규칙 기반 초안 보기"}
           </button>
         </span>

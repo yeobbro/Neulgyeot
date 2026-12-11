@@ -4,6 +4,7 @@
  * authorized guardian. They are never a view into the full EMR.
  */
 
+import type { TextOrigin } from "../hospital/field-origin";
 export type FamilyCategory =
   | "careSummary"
   | "dailyLiving"
@@ -87,6 +88,8 @@ export interface FamilyReport {
   categories: FamilyCategory[];
   items: ReportItem[];
   careTeamMessage: string;
+  /** Where the message's current text came from (see lib/hospital/field-origin.ts). */
+  careTeamMessageOrigin?: TextOrigin;
   familyRequests: string;
   contactDepartment: string;
   status: ReportStatus;

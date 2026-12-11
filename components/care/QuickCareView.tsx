@@ -11,7 +11,8 @@ import {
 import { eventStatus } from "@/lib/care/timeline";
 import { captureRoute, GENERIC_WATCH_NO_NFC } from "@/lib/care/wearables";
 import { CARE_TYPE_LABEL, CARE_TYPES, SOURCE_LABEL, type CareEvent, type CareType, type SourceDevice, type Staff } from "@/lib/care/types";
-import { CARE_DEMO_NOW, CARE_RESIDENTS, CARE_STAFF } from "@/lib/demo/care-data";
+import { CARE_RESIDENTS, CARE_STAFF } from "@/lib/demo/care-data";
+import { demoClock } from "@/lib/demo/clock";
 import { formatKst } from "@/lib/demo/clock";
 
 /**
@@ -29,7 +30,7 @@ export function QuickCareView() {
   const [notes, setNotes] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [n, setN] = useState(0);
-  const nowIso = CARE_DEMO_NOW;
+  const nowIso = demoClock(state.demoShiftMin).now;
   const resident = CARE_RESIDENTS.find((r) => r.id === residentId) ?? null;
   const seq = state.careAudit.length + 1;
   const newId = () => `CE-L${String(state.careEvents.length + 1 + n).padStart(5, "0")}`;

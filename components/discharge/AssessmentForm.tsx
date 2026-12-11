@@ -20,6 +20,10 @@ import {
 } from "@/lib/integrations/municipal-referral/types";
 import { NOTE_MAX, validateAssessment } from "@/lib/integrations/municipal-referral/validation";
 import { Badge, Panel } from "@/components/ui/primitives";
+import { WriterTag } from "@/components/ui/WriterTag";
+import { latestKAdl, morseBand } from "@/lib/hospital/derive";
+import { needsStaffReview, originAfterEdit } from "@/lib/hospital/field-origin";
+import { BAND_TO_RISK } from "@/lib/integrations/municipal-referral/defaults";
 
 interface Props {
   patient: Patient;
@@ -40,6 +44,9 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
   const issues = validateAssessment(a);
   const err = (path: string) => (showErrors ? issues.find((i) => i.path === path)?.message : undefined);
   const errId = (path: string) => `as-${path.replace(".", "-")}-err`;
+
+  const emrAdl = latestKAdl(patient);
+  const emrFall = BAND_TO_RISK[morseBand(patient.fallRisk.score)];
 
   const errorText = (path: string) => {
     const m = err(path);
@@ -69,16 +76,19 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
     >
       {locked ? <div className="notice info" style={{ marginBottom: 10 }}>진행 중인 연계 건이 있어 평가를 수정할 수 없습니다.</div> : null}
       <p className="hint" style={{ marginBottom: 10 }}>
-        <span className="req">*</span> 필수 항목. K-ADL·낙상 구간은 EMR 최근 평가로 미리 채워졌으며 사회복지사가 확인 후 저장합니다. 미완성 상태로도 임시저장할 수 있으나 전송은 불가합니다.
+        <span className="req">*</span> 필수 항목. 칸마다 누가 채우는지 표시합니다 — K-ADL·낙상 구간은 EMR 최근 평가에서 가져오고, 나머지 평가 항목은 담당자가 직접 고르며 초안이 채우지 않습니다. 소견란만 초안을 적용할 수 있고 담당자 확인 후에만 전송됩니다. 미완성 상태로도 임시저장할 수 있으나 전송은 불가합니다.
       </p>
       <fieldset disabled={locked} className="stack">
         <div className="grid-3">
           {(["eating", "mobility", "toileting"] as const).map((k) => (
             <div className="field" key={k}>
-              <label htmlFor={`as-${k}`}>
-                K-ADL {{ eating: "식사", mobility: "이동", toileting: "화장실 사용" }[k]}
-                <span className="req">*</span>
-              </label>
+              <span className="field-head">
+                <label htmlFor={`as-${k}`}>
+                  K-ADL {{ eating: "식사", mobility: "이동", toileting: "화장실 사용" }[k]}
+                  <span className="req">*</span>
+                </label>
+                {a.kAdl[k] !== null ? <WriterTag writer={emrAdl && a.kAdl[k] === emrAdl[k] ? "emr" : "emr-changed"} /> : null}
+              </span>
               <select
                 id={`as-${k}`}
                 className="select"
@@ -99,7 +109,10 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
 
         <div className="grid-2">
           <div className="field">
-            <label htmlFor="as-cog">인지·의사소통 상태<span className="req">*</span></label>
+            <span className="field-head">
+              <label htmlFor="as-cog">인지·의사소통 상태<span className="req">*</span></label>
+              <WriterTag writer="staff-only" />
+            </span>
             <select
               id="as-cog"
               className="select"
@@ -119,7 +132,10 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
             {errorText("cognition")}
           </div>
           <div className="field">
-            <label htmlFor="as-fall">낙상 위험 구간<span className="req">*</span></label>
+            <span className="field-head">
+              <label htmlFor="as-fall">낙상 위험 구간<span className="req">*</span></label>
+              {a.fallRisk !== null ? <WriterTag writer={a.fallRisk === emrFall ? "emr" : "emr-changed"} /> : null}
+            </span>
             <select
               id="as-fall"
               className="select"
@@ -141,7 +157,7 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
 
         <div className="grid-2">
           <fieldset>
-            <legend>퇴원 후 동거 형태<span className="req">*</span></legend>
+            <legend>퇴원 후 동거 형태<span className="req">*</span> <WriterTag writer="staff-only" /></legend>
             <div className="choice-row" role="radiogroup">
               {entries(LIVING_LABEL).map(([k, l]) => (
                 <label className="check" key={k}>
@@ -164,7 +180,10 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
             {errorText("livingArrangementOther")}
           </fieldset>
           <div className="field">
-            <label htmlFor="as-housing">주거 형태<span className="req">*</span></label>
+            <span className="field-head">
+              <label htmlFor="as-housing">주거 형태<span className="req">*</span></label>
+              <WriterTag writer="staff-only" />
+            </span>
             <select
               id="as-housing"
               className="select"
@@ -202,7 +221,7 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
         </fieldset>
 
         <fieldset>
-          <legend>요청 지역사회 서비스<span className="req">*</span></legend>
+          <legend>요청 지역사회 서비스<span className="req">*</span> <WriterTag writer="staff-only" /></legend>
           <div className="choice-row">
             {entries(SERVICE_LABEL).map(([k, l]) => (
               <label className="check" key={k}>
@@ -223,16 +242,22 @@ export function AssessmentForm({ patient, value: a, locked, onChange, onSave }: 
         </fieldset>
 
         <div className="field">
-          <label htmlFor="as-note">
-            사회복지사 소견<span className="opt">선택 · 기본적으로 병원 내부 기록</span>
-          </label>
+          <span className="field-head">
+            <label htmlFor="as-note">
+              사회복지사 소견<span className="opt">선택 · 기본적으로 병원 내부 기록</span>
+            </label>
+            <WriterTag writer={a.socialWorkerNote.trim() ? a.noteOrigin ?? "staff" : "staff"} />
+            {needsStaffReview(a.noteOrigin) && a.socialWorkerNote.trim() ? (
+              <button type="button" className="btn btn-sm" onClick={() => onChange({ noteOrigin: "ai_confirmed" })}>내용 확인함</button>
+            ) : null}
+          </span>
           <textarea
             id="as-note"
             className="textarea"
             maxLength={NOTE_MAX + 50}
             value={a.socialWorkerNote}
             aria-invalid={Boolean(err("socialWorkerNote"))}
-            onChange={(e) => onChange({ socialWorkerNote: e.target.value })}
+            onChange={(e) => onChange({ socialWorkerNote: e.target.value, noteOrigin: originAfterEdit(a.noteOrigin, e.target.value) })}
             placeholder="퇴원 후 생활 계획, 보호자 상황 등 (실제 개인정보 입력 금지)"
           />
           <span className="hint">{a.socialWorkerNote.length}/{NOTE_MAX}자 · 동의 범위에 &lsquo;사회복지사 소견&rsquo;을 포함한 경우에만 전송됩니다.</span>

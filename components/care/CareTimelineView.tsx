@@ -7,7 +7,8 @@ import { Panel } from "@/components/ui/primitives";
 import { CareStatusBadge } from "./StatusBadge";
 import { buildDailyTimeline, dateRange, isFuture, summarizePeriod, summaryToCsv } from "@/lib/care/timeline";
 import { CARE_TYPE_LABEL, CARE_TYPES, TIMELINE_STATUS_LABEL, type TimelineStatus } from "@/lib/care/types";
-import { CARE_DEMO_NOW, CARE_DEMO_TODAY, CARE_PLAN, CARE_STAFF } from "@/lib/demo/care-data";
+import { CARE_PLAN, CARE_STAFF } from "@/lib/demo/care-data";
+import { demoClock } from "@/lib/demo/clock";
 
 type Range = "day" | "week" | "month";
 
@@ -15,9 +16,10 @@ type Range = "day" | "week" | "month";
 export function CareTimelineView() {
   const { state, patient } = useHospital();
   const [range, setRange] = useState<Range>("day");
-  const slots = useMemo(() => buildDailyTimeline(patient.id, CARE_DEMO_TODAY, CARE_PLAN, state.careEvents, CARE_DEMO_NOW), [patient.id, state.careEvents]);
-  const dates = useMemo(() => (range === "week" ? dateRange("2026-10-28", 7) : range === "month" ? dateRange("2026-10-28", 7) : [CARE_DEMO_TODAY]), [range]);
-  const summary = useMemo(() => summarizePeriod(patient.id, dates, CARE_PLAN, state.careEvents, CARE_STAFF, CARE_DEMO_NOW), [patient.id, state.careEvents, dates]);
+  const { now, today, hhmm } = demoClock(state.demoShiftMin);
+  const slots = useMemo(() => buildDailyTimeline(patient.id, today, CARE_PLAN, state.careEvents, now), [patient.id, state.careEvents, today, now]);
+  const dates = useMemo(() => (range === "week" ? dateRange("2026-10-28", 7) : range === "month" ? dateRange("2026-10-28", 7) : [today]), [range, today]);
+  const summary = useMemo(() => summarizePeriod(patient.id, dates, CARE_PLAN, state.careEvents, CARE_STAFF, now), [patient.id, state.careEvents, dates, now]);
 
   const download = () => {
     const csv = summaryToCsv(summary, CARE_TYPE_LABEL, { includeStaff: true });
@@ -47,10 +49,10 @@ export function CareTimelineView() {
       </div>
 
       {range === "day" && (
-        <Panel id="tl-day" title={`일일 케어 타임라인 · ${CARE_DEMO_TODAY}`} flush>
+        <Panel id="tl-day" title={`일일 케어 타임라인 · ${today} ${hhmm} 기준`} flush>
           <ol className="care-tl">
             {slots.map((s) => {
-              const future = isFuture(s, CARE_DEMO_NOW);
+              const future = isFuture(s, now);
               const who = s.event ? CARE_STAFF.find((x) => x.id === s.event!.staff_id) : null;
               return (
                 <li key={s.key} className={`st-${s.status.replace(/\s/g, "-").toLowerCase()} ${future ? "future" : ""}`}>
