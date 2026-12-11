@@ -10,7 +10,7 @@
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test \".test-dist/tests/*.test.js\""
   },
   "dependencies": {
-    "next": "^16.4.3",
+    "next": "^16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -19,7 +19,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.4.3",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5.9.3"
   }
 }
