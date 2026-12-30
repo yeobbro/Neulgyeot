@@ -44,6 +44,8 @@ export interface SkinCheck {
   site: string | null; // e.g. "천골부"; null when no finding
   stage: SkinStage;
   recordedBy: string;
+  /** Set for checks entered through 현장 케어 기록: the "피부 확인" care event this observation belongs to. */
+  careEventId?: string;
 }
 
 export interface BradenRecord {

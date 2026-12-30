@@ -5,7 +5,8 @@
  */
 import { clampShift, demoNow } from "../demo/clock";
 import { PATIENTS } from "../demo/hospital-data";
-import type { Patient } from "../hospital/types";
+import type { Patient, SkinCheck } from "../hospital/types";
+import { nextSkinReentry } from "../hospital/skin-check-entry";
 import type { ComfortCareState, ComfortItemId } from "../hospital/comfort-care";
 import { initialAssessment, initialConsent } from "../integrations/municipal-referral/defaults";
 import type { ConsentRecord, SocialWorkAssessment, TransferRecord } from "../integrations/municipal-referral/types";
@@ -43,6 +44,10 @@ export interface HospitalState {
   /** Quick Tagging (2026-11-06): care events (append-only; corrections void + replace) and their audit trail. */
   careEvents: CareEvent[];
   careAudit: AuditEntry[];
+  /** 피부 확인 입력: skin observations entered this session, by patient id. Each belongs to a care event (careEventId). */
+  skinEntries: Record<string, SkinCheck[]>;
+  /** Skin checks dropped by a correction and not entered again yet, by patient id (notice only). */
+  skinReentry: Record<string, SkinCheck[]>;
   /** Record-conflict candidates a staff member has marked as checked (ids from lib/hospital/conflicts.ts). */
   reviewedConflicts: string[];
   /** 시연용 시계: minutes added to the 14:00 demo "now" (same day only). Changes derived views, never records. */
@@ -80,6 +85,8 @@ export function initialState(patients: Patient[] = PATIENTS): HospitalState {
     audit: [],
     careEvents: SEED_CARE_EVENTS,
     careAudit: [],
+    skinEntries: {},
+    skinReentry: {},
     reviewedConflicts: [],
     checkedVitals: [],
     comfortCare: {},
@@ -107,7 +114,7 @@ export type HospitalAction =
   | { type: "reviewSignal"; patientId: string; signalId: string }
   | { type: "updateSharing"; setting: GuardianSharingSetting; action: string | null }
   | { type: "upsertReport"; report: FamilyReport; action: string | null }
-  | { type: "careCommit"; upsert: CareEvent[]; audit: AuditEntry }
+  | { type: "careCommit"; upsert: CareEvent[]; audit: AuditEntry; skin?: { patientId: string; checks: SkinCheck[] } }
   | { type: "reviewConflict"; patientId: string; conflictId: string }
   | { type: "checkVital"; patientId: string; vitalId: string }
   | { type: "startComfortCare"; patientId: string }
@@ -178,7 +185,14 @@ export function hospitalReducer(state: HospitalState, action: HospitalAction): H
     case "careCommit": {
       const ids = new Set(action.upsert.map((e) => e.care_event_id));
       const kept = state.careEvents.filter((e) => !ids.has(e.care_event_id));
-      return { ...state, careEvents: [...kept, ...action.upsert], careAudit: [action.audit, ...state.careAudit] };
+      const skinEntries = action.skin
+        ? { ...state.skinEntries, [action.skin.patientId]: [...(state.skinEntries[action.skin.patientId] ?? []), ...action.skin.checks] }
+        : state.skinEntries;
+      const pid = action.skin?.patientId ?? action.upsert[0]?.resident_id;
+      const waiting = pid ? state.skinReentry[pid] ?? [] : [];
+      const nextWaiting = pid ? nextSkinReentry(waiting, state.skinEntries[pid] ?? [], action.upsert, Boolean(action.skin?.checks.length)) : waiting;
+      const skinReentry = pid && nextWaiting !== waiting ? { ...state.skinReentry, [pid]: nextWaiting } : state.skinReentry;
+      return { ...state, careEvents: [...kept, ...action.upsert], careAudit: [action.audit, ...state.careAudit], skinEntries, skinReentry };
     }
     case "checkVital": {
       if (state.checkedVitals.includes(action.vitalId)) return state;
