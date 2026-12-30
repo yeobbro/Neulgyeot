@@ -9,6 +9,7 @@ import { PatientBanner } from "./PatientBanner";
 import { LocalDraftPanel } from "@/components/ai/LocalDraftPanel";
 import { handoverFacts } from "@/lib/local-llm/facts";
 import { WriterTag } from "@/components/ui/WriterTag";
+import { VoiceDictation } from "@/components/ui/VoiceDictation";
 
 const TYPES: NoteType[] = ["간호", "요양", "재활", "사회복지", "의사"];
 
@@ -43,6 +44,12 @@ export function RecordsView() {
             value={state.handoverStaffNotes[p.id] ?? ""}
             onChange={(e) => dispatch({ type: "setHandoverStaffNote", patientId: p.id, text: e.target.value })}
             placeholder="예: 다음 근무 때 다시 살펴볼 것, 보호자에게 전할 것 (실제 개인정보 입력 금지)"
+          />
+          <VoiceDictation
+            value={state.handoverStaffNotes[p.id] ?? ""}
+            onChange={(text) => dispatch({ type: "setHandoverStaffNote", patientId: p.id, text })}
+            maxLength={500}
+            targetId="handover-staff"
           />
           <span className="hint">{(state.handoverStaffNotes[p.id] ?? "").length}/500자 · 이 칸에는 초안이 들어가지 않습니다 · DEMO 메모리에만 보관</span>
         </div>
