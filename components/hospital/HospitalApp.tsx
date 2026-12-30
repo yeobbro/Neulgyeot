@@ -3,6 +3,7 @@
 import { useMemo, useReducer } from "react";
 import { PATIENTS } from "@/lib/demo/hospital-data";
 import { reviewNotices } from "@/lib/hospital/alerts";
+import { withEnteredSkinChecks } from "@/lib/hospital/skin-check-entry";
 import { hospitalReducer, initialState } from "@/lib/state/hospital-store";
 import { HospitalContext } from "./HospitalContext";
 import { TopNav } from "./TopNav";
@@ -21,9 +22,11 @@ import { CareTimelineView } from "@/components/care/CareTimelineView";
 
 export function HospitalApp() {
   const [state, dispatch] = useReducer(hospitalReducer, undefined, () => initialState(PATIENTS));
-  const patient = PATIENTS.find((p) => p.id === state.selectedPatientId) ?? PATIENTS[0];
-  const notices = useMemo(() => reviewNotices(PATIENTS, state), [state]);
-  const value = useMemo(() => ({ state, dispatch, patients: PATIENTS, patient }), [state, patient]);
+  // Skin checks entered in 현장 케어 기록 join the on-file ones, so every screen reads one list.
+  const patients = useMemo(() => withEnteredSkinChecks(PATIENTS, state.skinEntries, state.careEvents), [state.skinEntries, state.careEvents]);
+  const patient = patients.find((p) => p.id === state.selectedPatientId) ?? patients[0];
+  const notices = useMemo(() => reviewNotices(patients, state), [patients, state]);
+  const value = useMemo(() => ({ state, dispatch, patients, patient }), [state, patients, patient]);
   const withSide = state.view === "summary";
 
   return (
